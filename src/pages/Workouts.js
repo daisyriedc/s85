@@ -1,53 +1,57 @@
-import { useEffect, useState, useContext } from 'react';
+import React, { useEffect, useState, useContext } from "react";
+import { UserContext } from "../context/UserContext";
+import WorkoutCard from "../components/WorkoutCard";
 
-import UserContext from '../UserContext';
-import UserView from '../components/UserView';
+const Workouts = () => {
+  const { token } = useContext(UserContext);
+  const [workouts, setWorkouts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-export default function Workouts() {
+  useEffect(() => {
+    const getWorkouts = async () => {
+      try {
+        const res = await fetch("http://localhost:4000/getMyWorkouts", {
+          headers: {
+            Authorization: `Bearer ${token}`, 
+          },
+        });
 
-	const { user } = useContext(UserContext);
+        if (!res.ok) {
+          throw new Error("Failed to fetch workouts");
+        }
 
-	const [workouts, setWorkouts] = useState([]);
+        const data = await res.json();
+        setWorkouts(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-	const fetchData = () => {
-		fetch(`https://fitnessapp-api-ln8u.onrender.com/workouts/getMyWorkouts`, {
-			headers: {
-				Authorization: `Bearer ${localStorage.getItem('token')}`
-			}
-		})
-		.then(res => res.json())
-		.then(data => {
+    if (token) {
+      getWorkouts();
+    }
+  }, [token]);
 
-			console.log(data)
+  if (loading) return <div>Loading workouts...</div>;
+  if (error) return <div>Error: {error}</div>;
 
-		    if (typeof data.message !== "string") {
-		    	setWorkouts(data.workouts);
-		    } else {
-		    	setWorkouts([]);
-		    }
-		});
-	}
+  return (
+    <div>
+      <h1 className="text-2xl font-bold mb-4">Available Workouts</h1>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {workouts.length > 0 ? (
+          workouts.map((workout) => (
+            <WorkoutCard key={workout._id} workout={workout} />
+          ))
+        ) : (
+          <p>No workouts found.</p>
+        )}
+      </div>
+    </div>
+  );
+};
 
-	useEffect(() => {
-		fetchData()
-    }, []);
-
-	return(
-		<>
-            {
-				<UserView workoutsData={workouts} fetchData={fetchData}/>
-        	}
-        </>
-	)
-}
-
-
-
-
-
-
-
-
-
-
-
+export default Workouts;

@@ -1,70 +1,47 @@
+import { useContext } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { UserContext } from "./context/UserContext";
+
+import NavBar from "./components/NavBar";
+import Home from "./components/HomeHeader";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import Profile from "./pages/Profile";
+import Logout from "./pages/Logout";
+
+
 import './App.css';
-import { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 
-import AppNavbar from './components/AppNavbar';
-import Register from './pages/Register';
-import Login from './pages/Login';
-import Logout from './pages/Logout';
-import AddWorkout from './pages/AddWorkout';
-import Workouts from './pages/Workouts';
-import { UserProvider } from './UserContext';
-import Home from './pages/Home';
+export default function App() {
+  const { token } = useContext(UserContext);
 
-
-function App() {
-
-    const [user, setUser] = useState({
-        id: null,
-        isAdmin: null
-    });
-
-    const unsetUser = () => {
-      localStorage.clear();
-    };
-
-    useEffect(() => {
-
-        fetch(`https://fitnessapp-api-ln8u.onrender.com/users/details`, {
-            headers: {
-                Authorization: `Bearer ${ localStorage.getItem('token') }`
-            }
-        })
-        .then(res => res.json())
-        .then(data => {
-          
-            if (typeof data.user !== "undefined") {
-
-                setUser({
-                  id: data.user._id,
-                  isAdmin: data.user.isAdmin
-                });
-
-            } else {
-
-                setUser({
-                  id: null,
-                  isAdmin: null
-                });
-            }
-        })
-    }, []);
-
-    return (
-        <UserProvider value={{user, setUser, unsetUser}}>
-            <Router>
-                <AppNavbar />
-                <Routes>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/addWorkout" element={<AddWorkout />} />
-                    <Route path="/register" element={<Register />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/workouts" element={<Workouts />} />
-                    <Route path="/logout" element={<Logout />} />
-                </Routes>
-            </Router>
-        </UserProvider>
-    );
+  return (
+    <>
+      <NavBar />
+      <div className="min-h-screen bg-gray-100">
+       <Routes>
+      <Route path="/home" element={<Home />} />
+       <Route
+         path="/login"
+         element={token ? <Navigate to="/workouts" /> : <Login />}
+     />
+      <Route
+        path="/workouts"
+        element={token ? <Dashboard /> : <Navigate to="/login" />}
+     />
+      <Route
+        path="/profile"
+        element={token ? <Profile /> : <Navigate to="/login" />}
+      />
+      <Route
+       path="/logout"
+       element={<Logout />}
+       />
+</Routes>
+      </div>
+    </>
+  );
 }
 
-export default App;
+
+
